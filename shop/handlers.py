@@ -9,6 +9,7 @@ from .attributes import Price, Quantity, Weight
 from .commands import (
     AdjustQuantityCommand,
     AddProductCommand,
+    AddWarehouseCommand,
     CancelOrderCommand,
     ChangePriceCommand,
     Command,
@@ -113,9 +114,20 @@ class ProductInputHandler(InputHandler):
     def _parse(self, words: list[str], facade: ShopFacade) -> Command:
         command = words[0]
         if command == "add":
+            if len(words) >= 2 and words[1] == "warehouse":
+                if len(words) not in (3, 4):
+                    raise InvalidCommandArguments(
+                        "Формат: add warehouse <имя> [вместимость]"
+                    )
+                capacity = (
+                    parse_nonnegative_int(words[3], "Вместимость")
+                    if len(words) == 4 else 20
+                )
+                return AddWarehouseCommand(facade, words[2], capacity)
             if len(words) not in (7, 8) or words[1] != "product":
                 raise InvalidCommandArguments(
-                    "Формат: add product <вид> \"<название>\" <цена_руб> <количество> <масса_г> [склад]"
+                    "Формат: add warehouse <имя> [вместимость] или "
+                    "add product <вид> \"<название>\" <цена_руб> <количество> <масса_г> [склад]"
                 )
             warehouse = words[7] if len(words) == 8 else "main"
             return AddProductCommand(

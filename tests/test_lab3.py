@@ -56,6 +56,26 @@ class Lab3Tests(unittest.TestCase):
         with self.assertRaises(InvalidCommandArguments):
             self.chain.execute("", self.facade)
 
+    def test_warehouse_creation_unblocks_product_creation(self):
+        empty_facade = ShopFacade(ShopMediator({}, OrderManager(), {}, {}))
+        self.assertEqual(empty_facade.format_products(), "Складов пока нет.")
+        product = empty_facade.add_product(
+            "laptop", "Первый", Price(100_00), Quantity(1), Weight(1_000)
+        )
+        self.assertIsNotNone(
+            empty_facade.warehouses["main"].find(product.product_id)
+        )
+
+        result = self.chain.execute("add warehouse north 5", self.facade)
+        self.assertIn("north", result)
+        self.assertEqual(self.facade.warehouses["north"].capacity, 5)
+        self.chain.execute(
+            'add product tshirt "Северная" 500 2 180 north', self.facade
+        )
+        self.assertEqual(len(self.facade.warehouses["north"]), 1)
+        with self.assertRaises(ValueError):
+            self.facade.add_warehouse("north")
+
     def test_commands_manage_products_and_respect_active_reservation(self):
         self.chain.execute(f"price {self.phone.product_id} 1100.50", self.facade)
         self.assertEqual(self.facade.warehouses["main"].find(

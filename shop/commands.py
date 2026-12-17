@@ -18,6 +18,17 @@ class Command(ABC):
 
 
 @dataclass(frozen=True)
+class AddWarehouseCommand(Command):
+    facade: ShopFacade
+    name: str
+    capacity: int = 20
+
+    def execute(self) -> str:
+        warehouse = self.facade.add_warehouse(self.name, self.capacity)
+        return f"Добавлен склад {self.name} (вместимость {warehouse.capacity})."
+
+
+@dataclass(frozen=True)
 class AddProductCommand(Command):
     facade: ShopFacade
     kind: str

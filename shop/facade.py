@@ -77,6 +77,9 @@ class ShopFacade:
             raise TypeError("Фасад выполняет только объекты Command")
         return command.execute()
 
+    def add_warehouse(self, name: str, capacity: int = 20) -> Warehouse:
+        return self._mediator.add_warehouse(name, capacity)
+
     def add_product(
         self,
         kind: str,
@@ -92,6 +95,8 @@ class ShopFacade:
         factory = self._factories.get(key)
         if factory is None:
             raise KeyError(f"Неизвестный вид товара {kind!r}")
+        if not self.warehouses:
+            self._mediator.add_warehouse(warehouse_name)
         warehouse = self._get_warehouse(warehouse_name)
         spec = ProductSpec(name, price, quantity, weight)
         product = factory.create(spec)
@@ -149,6 +154,8 @@ class ShopFacade:
         return self._mediator.deliver_order(order_id)
 
     def format_products(self) -> str:
+        if not self.warehouses:
+            return "Складов пока нет."
         blocks: list[str] = []
         for name, warehouse in self.warehouses.items():
             lines = [f"Склад {name} ({len(warehouse)}/{warehouse.capacity}):"]
@@ -204,7 +211,7 @@ class ShopFacade:
         warehouses = ", ".join(
             f"{name} ({len(warehouse)}/{warehouse.capacity})"
             for name, warehouse in self.warehouses.items()
-        )
+        ) or "пока не созданы"
         return (
             f"Настройки: склады {warehouses}; лимит активных заказов клиента "
             f"{self.manager.max_active_per_client}; доставки {', '.join(self._mediator.delivery_names)}; "
@@ -216,7 +223,9 @@ class ShopFacade:
         return HELP_TEXT
 
     def _get_warehouse(self, name: str) -> Warehouse:
-        warehouse = self.warehouses.get(name)
+        if not isinstance(name, str):
+            raise KeyError(f"Неизвестный склад {name!r}")
+        warehouse = self.warehouses.get(name.strip())
         if warehouse is None:
             raise KeyError(f"Неизвестный склад {name!r}")
         return warehouse
@@ -232,6 +241,7 @@ class ShopFacade:
 
 
 HELP_TEXT = """Команды магазина (деньги — рубли с копейками, масса — граммы):
+  add warehouse <имя> [вместимость]
   add product <smartphone|laptop|tshirt|jacket|milk|bread> "<название>" <цена_руб> <количество> <масса_г> [склад]
   price <productId> <цена_руб>
   stock <productId> <целая_дельта>

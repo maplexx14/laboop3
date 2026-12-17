@@ -23,8 +23,6 @@ class ShopMediator:
         discounts: dict[str, DiscountStrategy],
         delivery_event_sink: Callable[[DeliveryEvent], None] | None = None,
     ):
-        if not warehouses:
-            raise ValueError("Нужен хотя бы один склад")
         if not isinstance(manager, OrderManager):
             raise TypeError("Нужен OrderManager")
         if not all(isinstance(warehouse, Warehouse) for warehouse in warehouses.values()):
@@ -43,6 +41,18 @@ class ShopMediator:
     @property
     def warehouses(self) -> dict[str, Warehouse]:
         return dict(self._warehouses)
+
+    def add_warehouse(self, name: str, capacity: int = 20) -> Warehouse:
+        if not isinstance(name, str):
+            raise TypeError("Название склада должно быть строкой")
+        key = name.strip()
+        if not key:
+            raise ValueError("Название склада не может быть пустым")
+        if key in self._warehouses:
+            raise ValueError(f"Склад {key!r} уже существует")
+        warehouse = Warehouse(capacity)
+        self._warehouses[key] = warehouse
+        return warehouse
 
     @property
     def manager(self) -> OrderManager:
